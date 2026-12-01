@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>حاسبة تكلفة التشطيب</title>
+<!--
+  ============================================
+  حاسبة تكلفة التشطيب — ملف واحد يشتغل على أي موبايل أو كمبيوتر
+  لتعديل الأسعار أو رقم الواتساب: غيّر القيم في قسم الإعدادات تحت في الـ JavaScript
+  ============================================
+-->
+<style>
+  :root{
+    --bg:#0f1115;
+    --card:#171a21;
+    --card2:#1e222b;
+    --line:#2a2f3a;
+    --gold:#d4a94e;
+    --gold-soft:rgba(212,169,78,.14);
+    --text:#f2f0ea;
+    --muted:#9aa1ad;
+    --green:#25d366;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  html{font-size:16px}
+  body{
+    font-family:"Segoe UI",Tahoma,Arial,sans-serif;
+    background:var(--bg);
+    color:var(--text);
+    min-height:100vh;
+    display:flex;
+    justify-content:center;
+    padding:16px 12px 40px;
+  }
+  .wrap{width:100%;max-width:460px}
+
+  header{
+    text-align:center;
+    padding:26px 10px 18px;
+  }
+  .badge{
+    display:inline-block;
+    font-size:.72rem;
+    letter-spacing:.5px;
+    color:var(--gold);
+    border:1px solid var(--gold);
+    border-radius:999px;
+    padding:4px 12px;
+    margin-bottom:12px;
+  }
+  h1{font-size:1.45rem;font-weight:800;line-height:1.5}
+  .sub{color:var(--muted);font-size:.85rem;margin-top:6px;line-height:1.7}
+
+  .card{
+    background:var(--card);
+    border:1px solid var(--line);
+    border-radius:18px;
+    padding:18px 16px;
+    margin-top:14px;
+  }
+  .card h2{
+    font-size:.95rem;
+    font-weight:700;
+    margin-bottom:14px;
+    display:flex;
+    align-items:center;
+    gap:8px;
+  }
+  .card h2 .num{
+    background:var(--gold-soft);
+    color:var(--gold);
+    border-radius:8px;
+    min-width:24px;height:24px;
+    display:inline-flex;align-items:center;justify-content:center;
+    font-size:.8rem;
+  }
+
+  /* المساحة */
+  .area-val{
+    text-align:center;
+    font-size:1.9rem;
+    font-weight:800;
+    color:var(--gold);
+    margin-bottom:4px;
+  }
+  .area-val small{font-size:.85rem;color:var(--muted);font-weight:400}
+  input[type=range]{
+    width:100%;
+    appearance:none;-webkit-appearance:none;
+    height:6px;border-radius:3px;
+    background:var(--line);
+    outline:none;
+    margin:14px 0 4px;
+    direction:rtl;
+  }
+  input[type=range]::-webkit-slider-thumb{
+    -webkit-appearance:none;
+    width:26px;height:26px;border-radius:50%;
+    background:var(--gold);
+    border:4px solid #0f1115;
+    box-shadow:0 0 0 1px var(--gold);
+    cursor:pointer;
+  }
+  input[type=range]::-moz-range-thumb{
+    width:20px;height:20px;border-radius:50%;
+    background:var(--gold);
+    border:4px solid #0f1115;
+    box-shadow:0 0 0 1px var(--gold);
+    cursor:pointer;
+  }
+  .range-marks{display:flex;justify-content:space-between;color:var(--muted);font-size:.7rem}
+
+  /* الباقات */
+  .pkg{
+    display:flex;align-items:center;gap:12px;
+    background:var(--card2);
+    border:1.5px solid var(--line);
+    border-radius:14px;
+    padding:13px 14px;
+    margin-top:10px;
+    cursor:pointer;
+    transition:border-color .15s,background .15s;
+  }
+  .pkg.on{border-color:var(--gold);background:var(--gold-soft)}
+  .pkg .radio{
+    width:20px;height:20px;border-radius:50%;
+    border:2px solid var(--muted);
+    flex-shrink:0;
+    display:flex;align-items:center;justify-content:center;
+  }
+  .pkg.on .radio{border-color:var(--gold)}
+  .pkg.on .radio::after{
+    content:"";width:10px;height:10px;border-radius:50%;background:var(--gold);
+  }
+  .pkg .info{flex:1}
+  .pkg .name{font-weight:700;font-size:.92rem}
+  .pkg .desc{color:var(--muted);font-size:.74rem;margin-top:2px}
+  .pkg .price{color:var(--gold);font-weight:700;font-size:.85rem;white-space:nowrap}
+
+  /* الإضافات */
+  .extra{
+    display:flex;align-items:center;gap:12px;
+    background:var(--card2);
+    border:1.5px solid var(--line);
+    border-radius:14px;
+    padding:12px 14px;
+    margin-top:10px;
+    cursor:pointer;
+  }
+  .extra.on{border-color:var(--gold);background:var(--gold-soft)}
+  .extra .chk{
+    width:20px;height:20px;border-radius:6px;
+    border:2px solid var(--muted);
+    flex-shrink:0;
+    display:flex;align-items:center;justify-content:center;
+    color:#0f1115;font-weight:900;font-size:.8rem;
+  }
+  .extra.on .chk{background:var(--gold);border-color:var(--gold)}
+  .extra .info{flex:1}
+  .extra .name{font-weight:700;font-size:.88rem}
+  .extra .price{color:var(--gold);font-weight:700;font-size:.82rem;white-space:nowrap}
+  .rooms{
+    display:flex;align-items:center;gap:10px;
+    margin-top:10px;padding:0 4px;
+    color:var(--muted);font-size:.82rem;
+  }
+  .rooms.hidden{display:none}
+  .rooms button{
+    width:32px;height:32px;border-radius:10px;
+    border:1px solid var(--line);
+    background:var(--card2);color:var(--text);
+    font-size:1.1rem;font-weight:700;cursor:pointer;
+  }
+  .rooms .count{min-width:24px;text-align:center;font-weight:800;color:var(--gold);font-size:1rem}
+
+  /* النتيجة */
+  .result{
+    background:linear-gradient(160deg,#221d12 0%,#171a21 60%);
+    border:1px solid var(--gold);
+    border-radius:18px;
+    padding:20px 16px;
+    margin-top:16px;
+    text-align:center;
+  }
+  .result .label{color:var(--muted);font-size:.8rem}
+  .total{
+    font-size:2.4rem;font-weight:900;color:var(--gold);
+    margin:6px 0 2px;line-height:1.2;
+  }
+  .total small{font-size:1rem}
+  .per-m{color:var(--muted);font-size:.75rem;margin-bottom:12px}
+  .breakdown{
+    text-align:right;
+    border-top:1px dashed var(--line);
+    padding-top:12px;
+    margin-top:8px;
+  }
+  .b-row{
+    display:flex;justify-content:space-between;
+    font-size:.8rem;color:var(--muted);
+    padding:3px 0;
+  }
+  .b-row b{color:var(--text);font-weight:600}
+
+  .cta{
+    display:flex;align-items:center;justify-content:center;gap:10px;
+    width:100%;
+    background:var(--green);
+    color:#062b16;
+    font-weight:800;font-size:1rem;
+    border:none;border-radius:14px;
+    padding:15px;
+    margin-top:16px;
+    cursor:pointer;
+    text-decoration:none;
+  }
+  .copy{
+    width:100%;
+    background:transparent;
+    color:var(--muted);
+    border:1px solid var(--line);
+    border-radius:14px;
+    padding:12px;
+    margin-top:10px;
+    font-size:.85rem;
+    cursor:pointer;
+    font-family:inherit;
+  }
+  .note{
+    text-align:center;
+    color:var(--muted);
+    font-size:.72rem;
+    margin-top:14px;
+    line-height:1.8;
+  }
+  .copied{color:var(--green)}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div class="badge">احسبها بنفسك في ثواني</div>
+    <h1>حاسبة تكلفة تشطيب شقتك</h1>
+    <div class="sub">حرّك المؤشر، اختار الباقة والإضافات، والسعر التقريبي هيظهر قدامك لحظياً</div>
+  </header>
+
+  <!-- 1) المساحة -->
+  <div class="card">
+    <h2><span class="num">1</span> مساحة الشقة</h2>
+    <div class="area-val"><span id="areaVal">150</span> <small>متر مربع</small></div>
+    <input type="range" id="area" min="50" max="500" step="5" value="150">
+    <div class="range-marks"><span>50 م</span><span>500 م</span></div>
+  </div>
+
+  <!-- 2) الباقة -->
+  <div class="card">
+    <h2><span class="num">2</span> مستوى التشطيب</h2>
+    <div id="pkgs"></div>
+  </div>
+
+  <!-- 3) الإضافات -->
+  <div class="card">
+    <h2><span class="num">3</span> إضافات اختيارية</h2>
+    <div id="extras"></div>
+    <div class="rooms hidden" id="roomsRow">
+      <span>عدد الغرف للتكييف:</span>
+      <button type="button" id="roomMinus">−</button>
+      <span class="count" id="roomCount">3</span>
+      <button type="button" id="roomPlus">+</button>
+    </div>
+  </div>
+
+  <!-- النتيجة -->
+  <div class="result">
+    <div class="label">التكلفة التقريبية الإجمالية</div>
+    <div class="total"><span id="total">0</span> <small>جنيه</small></div>
+    <div class="per-m" id="perM"></div>
+    <div class="breakdown" id="breakdown"></div>
+  </div>
+
+  <a class="cta" id="waBtn" href="#" target="_blank" rel="noopener">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm5.5 14.1c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.4-.7-2.9-1.2-4.7-4.1-4.9-4.3-.1-.2-1.1-1.5-1.1-2.9s.7-2 1-2.3c.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.9 2.1c.1.2.1.4 0 .6l-.4.6-.5.5c-.2.2-.3.4-.1.7.2.3.9 1.5 2 2.4 1.4 1.2 2.5 1.6 2.9 1.8.3.2.5.1.7-.1l1-1.2c.2-.3.4-.2.7-.1l2.1 1c.3.2.5.3.6.4 0 .1 0 .7-.2 1.3z"/></svg>
+    ابعت طلبك للشركة واتساب
+  </a>
+  <button class="copy" id="copyBtn" type="button">نسخ تفاصيل الحساب</button>
+
+  <div class="note">
+    السعر تقديري للمعاينة الأولية، والسعر النهائي بيتحدد بعد المعاينة واختيار الخامات.
+  </div>
+  <div class="note" style="margin-top:6px;opacity:.7">تصميم: أحمد</div>
+</div>
+
+<script>
+/* =====================================================
+   الإعدادات — عدّل من هنا فقط
+   ===================================================== */
+
+// رقم واتساب الشركة بصيغة دولية من غير + مثال: "201001234567"
+// لو سيبته فاضي "" الزرار هيفتح مشاركة واتساب والعميل يختار الرقم بنفسه
+const WHATSAPP_NUMBER = "";
+
+// باقات التشطيب: الاسم، وصف مختصر، وسعر المتر بالجنيه
+const PACKAGES = [
+  { name: "اقتصادي",  desc: "تشطيب كويس بخامات عملية",      perM: 3500 },
+  { name: "ستاندرد",  desc: "خامات أحسن وتشطيب أنظف",        perM: 5500 },
+  { name: "فاخر",     desc: "خامات مستوردة وتشطيب فندقي",    perM: 8500 },
+];
+
+// إضافات اختيارية: price = سعر ثابت، perM = سعر لكل متر، perRoom = سعر لكل غرفة
+const EXTRAS = [
+  { name: "مطبخ كامل",            price: 60000 },
+  { name: "تكييفات لكل الغرف",    perRoom: 20000 },
+  { name: "ديكورات وجبس بورد",    perM: 400 },
+  { name: "أنظمة سمارت هوم",       price: 35000 },
+];
+
+/* =====================================================
+   من هنا الكود — مش محتاج تعديل
+   ===================================================== */
+
+const fmt = n => Math.round(n).toLocaleString("en-US");
+
+const state = { area: 150, pkg: 1, extras: new Set(), rooms: 3 };
+
+const areaInput = document.getElementById("area");
+const areaVal   = document.getElementById("areaVal");
+const pkgsEl    = document.getElementById("pkgs");
+const extrasEl  = document.getElementById("extras");
+const roomsRow  = document.getElementById("roomsRow");
+const roomCount = document.getElementById("roomCount");
+
+// بناء الباقات
+PACKAGES.forEach((p, i) => {
+  const el = document.createElement("div");
+  el.className = "pkg" + (i === state.pkg ? " on" : "");
+  el.innerHTML = `
+    <div class="radio"></div>
+    <div class="info">
+      <div class="name">${p.name}</div>
+      <div class="desc">${p.desc}</div>
+    </div>
+    <div class="price">${fmt(p.perM)} ج/م</div>`;
+  el.onclick = () => { state.pkg = i; render(); };
+  pkgsEl.appendChild(el);
+});
+
+// بناء الإضافات
+EXTRAS.forEach((x, i) => {
+  const el = document.createElement("div");
+  el.className = "extra";
+  const priceTxt = x.price ? fmt(x.price) + " ج"
+                 : x.perM  ? fmt(x.perM) + " ج/م"
+                 : fmt(x.perRoom) + " ج/غرفة";
+  el.innerHTML = `
+    <div class="chk"></div>
+    <div class="info"><div class="name">${x.name}</div></div>
+    <div class="price">${priceTxt}</div>`;
+  el.onclick = () => {
+    state.extras.has(i) ? state.extras.delete(i) : state.extras.add(i);
+    render();
+  };
+  extrasEl.appendChild(el);
+});
+
+areaInput.oninput = () => { state.area = +areaInput.value; render(); };
+document.getElementById("roomMinus").onclick = () => { if (state.rooms > 1) { state.rooms--; render(); } };
+document.getElementById("roomPlus").onclick  = () => { if (state.rooms < 8) { state.rooms++; render(); } };
+
+function calc() {
+  const p = PACKAGES[state.pkg];
+  const base = state.area * p.perM;
+  const rows = [{ label: `تشطيب ${p.name} — ${state.area} متر`, val: base }];
+  let total = base;
+  state.extras.forEach(i => {
+    const x = EXTRAS[i];
+    const val = x.price ? x.price : x.perM ? x.perM * state.area : x.perRoom * state.rooms;
+    const label = x.perRoom ? `${x.name} (${state.rooms} غرف)` : x.name;
+    rows.push({ label, val });
+    total += val;
+  });
+  return { total, rows, perM: total / state.area };
+}
+
+function summary() {
+  const c = calc();
+  const lines = [
+    "طلب حساب تكلفة تشطيب:",
+    `• المساحة: ${state.area} متر`,
+    `• الباقة: ${PACKAGES[state.pkg].name}`,
+  ];
+  state.extras.forEach(i => lines.push(`• إضافة: ${EXTRAS[i].name}${EXTRAS[i].perRoom ? " (" + state.rooms + " غرف)" : ""}`));
+  lines.push(`• الإجمالي التقريبي: ${fmt(c.total)} جنيه`);
+  return lines.join("\n");
+}
+
+function render() {
+  areaVal.textContent = state.area;
+  roomCount.textContent = state.rooms;
+
+  [...pkgsEl.children].forEach((el, i) => el.classList.toggle("on", i === state.pkg));
+  [...extrasEl.children].forEach((el, i) => {
+    el.classList.toggle("on", state.extras.has(i));
+    el.querySelector(".chk").textContent = state.extras.has(i) ? "✓" : "";
+  });
+
+  const hasRooms = [...state.extras].some(i => EXTRAS[i].perRoom);
+  roomsRow.classList.toggle("hidden", !hasRooms);
+
+  const c = calc();
+  document.getElementById("total").textContent = fmt(c.total);
+  document.getElementById("perM").textContent = `حوالي ${fmt(c.perM)} جنيه للمتر`;
+  document.getElementById("breakdown").innerHTML = c.rows.map(r =>
+    `<div class="b-row"><span>${r.label}</span><b>${fmt(r.val)} ج</b></div>`
+  ).join("");
+
+  const msg = encodeURIComponent(summary());
+  document.getElementById("waBtn").href = WHATSAPP_NUMBER
+    ? `https://wa.me/${WHATSAPP_NUMBER}?text=${msg}`
+    : `https://wa.me/?text=${msg}`;
+}
+
+document.getElementById("copyBtn").onclick = async (e) => {
+  const btn = e.currentTarget;
+  try {
+    await navigator.clipboard.writeText(summary());
+    btn.textContent = "تم النسخ ✓";
+    btn.classList.add("copied");
+  } catch {
+    const ta = document.createElement("textarea");
+    ta.value = summary();
+    document.body.appendChild(ta);
+    ta.select();
+    document.execCommand("copy");
+    ta.remove();
+    btn.textContent = "تم النسخ ✓";
+    btn.classList.add("copied");
+  }
+  setTimeout(() => { btn.textContent = "نسخ تفاصيل الحساب"; btn.classList.remove("copied"); }, 2000);
+};
+
+render();
+</script>
+</body>
+</html>
